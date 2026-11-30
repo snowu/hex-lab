@@ -59,6 +59,7 @@
     const drill = pickDrill(Math.min(mins, 30)), codeWeak = (self.code || 3) <= 2;
     if (drill) tasks.push({ icon: 'clock', title: `Timed drill: ${drill.s.title}`, detail: `${drill.t.title} · budget ${drill.s.minutes || 20} min. Press Timed and talk through your plan first.`, href: '#/lesson/' + drill.l.id, done: (act.drill || 0) >= 1, min: drill.s.minutes || 20 });
     if (codeWeak && mins >= 60) { const d2 = pickDrill(30); if (d2 && d2.s.id !== drill.s.id) tasks.push({ icon: 'clock', title: `Second timed drill: ${d2.s.title}`, detail: `${d2.t.title} · budget ${d2.s.minutes || 20} min`, href: '#/lesson/' + d2.l.id, done: (act.drill || 0) >= 2, min: d2.s.minutes || 20 }); }
+    if (window.QUESTION_PROMPTS) tasks.push({ icon: 'design', title: 'Question drill: ask before you draw', detail: 'One vague design prompt, 3 minutes to write every clarifying question, then commit to assumptions.', href: '#/design-questions', done: (act.qdrill || 0) >= 1, min: 5 });
     if (mins >= 60) { const ds = pickDesign(); tasks.push({ icon: 'design', title: `Design rep: ${ds.title}`, detail: `${ds.minutes} min on the clock, then compare with the reference.`, href: '#/design/' + ds.id, done: (act.design || 0) >= 1, min: ds.minutes }); }
     else if (mins >= 30) tasks.push({ icon: 'design', title: 'Estimation trainer: 3 questions', detail: 'Back-of-envelope numbers, answered in under a minute each.', href: '#/design', done: (act.est || 0) >= 3, min: 5 });
     if (mins >= 30) {
