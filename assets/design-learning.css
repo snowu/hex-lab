@@ -26,3 +26,16 @@
   #dcompare pre{overflow-x:auto;max-width:100%}
   .design-overview,.design-history{padding:1rem}
 }
+/* clarifying-questions drill */
+.qd-prompt{font-size:1.25rem;margin:.8rem 0}
+#qtext,#qassume{width:100%;box-sizing:border-box;font:inherit;line-height:1.6}
+#qtext:disabled{opacity:.6}
+.qd-cats{list-style:none;padding:0;margin:.6rem 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.qd-cats>li{padding:.8rem 1rem;border:1px solid var(--line);border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.qd-cats>li.hit{border-color:var(--good);background:var(--goodbg)}
+.qd-cats>li.gap{border-color:var(--warn);background:var(--warnbg)}
+.qd-cats label{display:flex;gap:.5rem;align-items:center;cursor:pointer}
+.qd-cats p{margin:.4rem 0 0;font-size:.85rem;line-height:1.55}
+.qd-mine{margin:.4rem 0 0;padding-left:1.1rem;font-size:.88rem;line-height:1.55}
+.qd-ex{font-size:.88rem}
+@media (max-width:720px){.qd-cats{grid-template-columns:1fr}#dbody .cmp .cols{display:flex;flex-direction:column;gap:.8rem}}

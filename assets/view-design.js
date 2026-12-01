@@ -2,7 +2,7 @@
 (window.LAB_VIEWS = window.LAB_VIEWS || []).push((H) => {
   const { $, $$, esc, store, ic, app, addXp, logAct, toast, confetti, fmtClock } = H;
   const STEPS = window.DESIGN_STEPS, DESIGNS = window.DESIGNS;
-  H.routes.push([/^#\/design$/, () => viewDesign()], [/^#\/design\/([\w-]+)$/, (id) => viewWorkspace(id)]);
+  H.routes.push([/^#\/design$/, () => viewDesign()], [/^#\/design-questions$/, () => { tab = 'qs'; viewDesign(); }], [/^#\/design\/([\w-]+)$/, (id) => viewWorkspace(id)]);
 
   const hist = () => store.get('designhist', []).filter((rep) => DESIGNS.some((d) => d.id === rep.id));
   const histOf = (id) => hist().filter((x) => x.id === id);
@@ -16,11 +16,12 @@
   /* ---------------- list ---------------- */
   function viewDesign() {
     document.title = 'Design lab · Hex Lab';
-    const tabs = [['reps', 'Design reps'], ['est', 'Estimation trainer'], ['nums', 'Numbers to know']];
+    const tabs = [['reps', 'Design reps'], ...(window.MODE !== 'gamedev' && window.QUESTION_PROMPTS ? [['qs', 'Question drill']] : []), ['est', 'Estimation trainer'], ['nums', 'Numbers to know']];
+    if (tab === 'qs' && !tabs.some(([k]) => k === 'qs')) tab = 'reps';
     app.innerHTML = `<div class="page-h"><h1>Design lab</h1><p>${window.MODE === 'gamedev' ? 'Practise game architecture: sketch a small system, compare approaches, then record what you learned. The clock is optional.' : 'Design under pressure is a skill you train with reps: a clock, a blank page, then a comparison against a reference. Each rep takes 30-40 minutes. Do one or two a week.'}</p></div>
       <div class="filters">${tabs.map(([k, n]) => `<button class="fchip ${tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div><div id="dbody"></div>`;
     $$('.fchip', app).forEach((b) => (b.onclick = () => { tab = b.dataset.t; viewDesign(); }));
-    ({ reps: drawReps, est: drawEstimation, nums: drawNumbers }[tab])($('#dbody'));
+    ({ reps: drawReps, qs: drawQuestions, est: drawEstimation, nums: drawNumbers }[tab])($('#dbody'));
   }
 
   function drawReps(el) {
@@ -113,6 +114,102 @@
     }
     el.scrollIntoView({ behavior: 'smooth' });
   }
+
+  /* ---------------- clarifying-questions drill ---------------- */
+  /* Phases: ask (clock running, one question per line) → assume (commit to defaults) → review (coverage + key questions). */
+  const QKEY = 'qdrill:cur', qhist = () => store.get('qdrillhist', []);
+  const qLines = (t) => String(t || '').split('\n').map((x) => x.replace(/^\s*[-*•\d.)]+\s*/, '').trim()).filter((x) => x.length > 2);
+  const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const catRe = Object.fromEntries((window.QUESTION_CATS || []).map((c) => [c.id, new RegExp('(^|[^a-z])(' + c.kw.map(reEsc).join('|') + ')', 'i')]));
+  const catsOf = (q) => (window.QUESTION_CATS || []).filter((c) => catRe[c.id].test(q)).map((c) => c.id);
+  const blindSpot = () => {
+    const h = qhist().slice(-10); if (h.length < 2) return null;
+    const miss = QUESTION_CATS.map((c) => [c, h.filter((r) => !r.cats.includes(c.id)).length]).sort((a, b) => b[1] - a[1])[0];
+    return miss[1] >= Math.ceil(h.length / 2) ? miss[0] : null;
+  };
+  const newQRun = (mins, avoid) => {
+    const h = qhist(), pool = QUESTION_PROMPTS.filter((p) => p.id !== avoid);
+    const fewest = Math.min(...pool.map((p) => h.filter((r) => r.id === p.id).length));
+    const cands = pool.filter((p) => h.filter((r) => r.id === p.id).length === fewest);
+    return { id: cands[Math.floor(Math.random() * cands.length)].id, mins, t0: null, secs: 0, qs: '', assume: '', phase: 'ask', hint: false, cats: null, keys: null };
+  };
+  function drawQuestions(el) {
+    let run = store.get(QKEY, null);
+    if (run && !QUESTION_PROMPTS.some((p) => p.id === run.id)) run = null;
+    if (!run) { run = newQRun(store.get('qdrill:mins', 3)); store.set(QKEY, run); }
+    const p = QUESTION_PROMPTS.find((x) => x.id === run.id), save = () => store.set(QKEY, run);
+    const h = qhist(), spot = blindSpot(), avg = (f) => h.length ? (h.reduce((n, r) => n + f(r), 0) / h.length).toFixed(1) : '0';
+    let iv = null; H.setCleanup(() => clearInterval(iv));
+    const head = `<div class="design-overview"><strong>Ask before you draw</strong><span>${h.length} drill${h.length === 1 ? '' : 's'} · avg ${avg((r) => r.n)} questions · avg ${avg((r) => r.cats.length)}/${QUESTION_CATS.length} areas</span><p>The interviewer gives you one vague sentence. You get a short clock to write every question you would ask, then you commit to assumptions. Aim for 8+ questions across 6+ areas, design-changing ones first.${spot ? ` <b>Your recent blind spot: ${esc(spot.name)}.</b>` : ''}</p></div>`;
+    const promptBox = `<section class="dprompt tc brk"><span class="chip">${esc(p.title)}</span> <span class="chip">${ic('clock', 12)} ${run.mins} min</span><p class="lead qd-prompt">“${esc(p.prompt)}”</p>`;
+
+    if (run.phase === 'ask') {
+      el.innerHTML = head + promptBox + `<div class="dbar"><span class="muted">Clock:</span>${[2, 3, 5].map((m) => `<button class="fchip ${run.mins === m ? 'on' : ''}" data-qm="${m}" ${run.t0 ? 'disabled' : ''}>${m} min</button>`).join('')}<span class="sp"></span><span class="dclock" id="qclock">${fmtClock(run.mins * 60)}</span><button class="btn primary" id="qstart" ${run.t0 ? 'hidden' : ''}>${ic('play', 15)} Start</button><button class="btn ghost" id="qother">Another prompt</button></div></section>
+        <label class="lbl" for="qtext">Your questions, one per line <span class="muted" id="qcount"></span></label>
+        <textarea id="qtext" rows="10" spellcheck="false" placeholder="${run.t0 ? 'Who are the users?' : 'Press Start, then type. Say each question out loud as you write it.'}" ${run.t0 ? '' : 'disabled'}>${esc(run.qs)}</textarea>
+        <div id="qhintout">${run.hint ? qHint() : ''}</div>
+        <div class="dbar"><button class="btn" id="qhint" ${run.hint || !run.t0 ? 'disabled' : ''}>${ic('bulb', 15)} Stuck? Show the areas</button><span class="sp"></span><button class="btn primary" id="qdone" ${run.t0 ? '' : 'disabled'}>${ic('check', 15)} Done asking</button></div>
+        <p class="muted">No peeking at categories while the clock runs: the point is to recall them yourself. In a real round you would ask out loud and then say “I'll assume…” for anything the interviewer leaves open.</p>`;
+      const ta = $('#qtext'), cnt = () => { const n = qLines(ta.value).length; $('#qcount').textContent = n ? `· ${n}` : ''; };
+      cnt();
+      ta.oninput = () => { run.qs = ta.value; save(); cnt(); };
+      const tick = () => { const left = run.mins * 60 - (Date.now() - run.t0) / 1000; $('#qclock').textContent = fmtClock(Math.max(0, left)); $('#qclock').classList.toggle('low', left < 30); if (left <= 0) { clearInterval(iv); toast('Time: now commit to your assumptions'); finishAsk(); } };
+      if (run.t0) { iv = setInterval(tick, 500); tick(); ta.focus(); }
+      $$('[data-qm]', el).forEach((b) => (b.onclick = () => { run.mins = +b.dataset.qm; store.set('qdrill:mins', run.mins); save(); drawQuestions(el); }));
+      $('#qstart').onclick = () => { run.t0 = Date.now(); save(); drawQuestions(el); };
+      $('#qother').onclick = () => { clearInterval(iv); store.set(QKEY, newQRun(run.mins, run.id)); drawQuestions(el); };
+      $('#qhint').onclick = () => { run.hint = true; save(); $('#qhintout').innerHTML = qHint(); $('#qhint').disabled = true; };
+      $('#qdone').onclick = () => { clearInterval(iv); finishAsk(); };
+      function finishAsk() {
+        if (run.phase !== 'ask') return;
+        run.secs = Math.min(run.mins * 60, Math.round((Date.now() - run.t0) / 1000)); run.phase = 'assume'; save(); drawQuestions(el);
+      }
+      return;
+    }
+
+    if (run.phase === 'assume') {
+      el.innerHTML = head + promptBox + `</section><div class="callout tip"><b>Commit.</b> The interviewer answered some questions and shrugged at the rest. Write the 3-5 assumptions you would say out loud before drawing: scale numbers, the must-have features, the one non-functional goal that matters most. About a minute.</div>
+        <label class="lbl" for="qassume">“I'll assume…”</label><textarea id="qassume" rows="5" spellcheck="false" placeholder="e.g. 10M DAU, reads 100× writes, a few seconds of staleness is fine, single region, media out of scope">${esc(run.assume)}</textarea>
+        <div class="dbar"><span class="muted">${qLines(run.qs).length} questions in ${fmtClock(run.secs)}</span><span class="sp"></span><button class="btn primary" id="qreview">${ic('check', 15)} Compare</button></div>`;
+      $('#qassume').oninput = (e) => { run.assume = e.target.value; save(); };
+      $('#qassume').focus();
+      $('#qreview').onclick = () => {
+        const lines = qLines(run.qs);
+        run.cats = QUESTION_CATS.map((c) => lines.some((q) => catsOf(q).includes(c.id)));
+        run.keys = p.key.map(() => false); run.phase = 'review'; save(); drawQuestions(el);
+      };
+      return;
+    }
+
+    const lines = qLines(run.qs), tagged = lines.map((q) => ({ q, cats: catsOf(q) }));
+    el.innerHTML = head + promptBox + `</section>
+      <div class="callout">${lines.length} questions in ${fmtClock(run.secs)}${run.hint ? ' (areas shown as a hint)' : ''}. Coverage below is a keyword guess: tick or untick an area if it got it wrong.</div>
+      <section class="cmp"><h3>Areas you covered <span class="muted" id="qcatscore"></span></h3><ul class="qd-cats" id="qcats">${QUESTION_CATS.map((c, i) => {
+        const mine = tagged.filter((t) => t.cats.includes(c.id));
+        return `<li class="${run.cats[i] ? 'hit' : 'gap'}"><label><input type="checkbox" ${run.cats[i] ? 'checked' : ''} data-ci="${i}"><b>${esc(c.name)}</b></label><p class="muted">${esc(c.why)}</p>${mine.length ? `<ul class="qd-mine">${mine.map((t) => `<li>${esc(t.q)}</li>`).join('')}</ul>` : `<p class="qd-ex">Could have asked: ${c.examples.map(esc).join(' · ')}</p>`}</li>`;
+      }).join('')}</ul>
+      ${tagged.some((t) => !t.cats.length) ? `<details><summary>Questions the guess could not place (${tagged.filter((t) => !t.cats.length).length})</summary><ul>${tagged.filter((t) => !t.cats.length).map((t) => `<li>${esc(t.q)}</li>`).join('')}</ul></details>` : ''}</section>
+      <section class="cmp"><h3>Questions that change this design <span class="muted" id="qkeyscore"></span></h3><p class="muted">Tick the ones you asked, in any wording. These are the questions whose answers move boxes on the whiteboard; in a real round, ask them first.</p><ul class="rubric" id="qkeys">${p.key.map((k, i) => `<li class="${run.keys[i] ? 'hit' : ''}"><label><input type="checkbox" data-ki="${i}" ${run.keys[i] ? 'checked' : ''}><span><b>${esc(k.q)}</b><br><span class="muted">${esc(k.why)}</span></span></label></li>`).join('')}</ul></section>
+      <section class="cmp"><h3>Assumptions</h3><div class="cols"><div class="col mine"><div class="ch">yours</div><div class="ct">${esc(run.assume || '(none written: always say your assumptions out loud)').replace(/\n/g, '<br>')}</div></div><div class="col ref"><div class="ch">a reasonable set</div><div class="ct">${esc(p.assume)}</div></div></div></section>
+      <div class="dbar"><button class="btn primary" id="qsave">${ic('check', 15)} Save &amp; next prompt</button><button class="btn ghost" id="qretry">Retry this prompt</button><span class="sp"></span><span class="muted" id="qnext"></span></div>`;
+    const upd = () => {
+      const nc = run.cats.filter(Boolean).length, nk = run.keys.filter(Boolean).length;
+      $('#qcatscore').textContent = `${nc}/${QUESTION_CATS.length}`; $('#qkeyscore').textContent = `${nk}/${p.key.length}`;
+      const gaps = QUESTION_CATS.filter((c, i) => !run.cats[i]).map((c) => c.name);
+      $('#qnext').textContent = gaps.length ? 'Next time open with: ' + gaps.slice(0, 2).join(', ') : 'Full coverage. Next: get there in 2 minutes.';
+    }; upd();
+    $$('#qcats input').forEach((input) => (input.onchange = () => { run.cats[+input.dataset.ci] = input.checked; input.closest('li').className = input.checked ? 'hit' : 'gap'; save(); upd(); }));
+    $$('#qkeys input').forEach((input) => (input.onchange = () => { run.keys[+input.dataset.ki] = input.checked; input.closest('li').classList.toggle('hit', input.checked); save(); upd(); }));
+    $('#qretry').onclick = () => { store.set(QKEY, { ...newQRun(run.mins), id: run.id }); drawQuestions(el); };
+    $('#qsave').onclick = () => {
+      const all = qhist();
+      all.push({ id: p.id, ts: Date.now(), mins: run.mins, secs: run.secs, n: lines.length, hint: run.hint, cats: QUESTION_CATS.filter((c, i) => run.cats[i]).map((c) => c.id), keys: run.keys.filter(Boolean).length, keyTotal: p.key.length, qs: run.qs, assume: run.assume });
+      store.set('qdrillhist', all.slice(-200)); logAct('qdrill'); addXp(15 + (run.hint ? 0 : 5), 'Question drill saved');
+      if (run.cats.every(Boolean) && run.keys.every(Boolean)) { const r = $('#qsave').getBoundingClientRect(); confetti(r.left, r.top); }
+      store.set(QKEY, newQRun(run.mins, p.id)); drawQuestions(el); el.scrollIntoView({ behavior: 'smooth' });
+    };
+  }
+  const qHint = () => `<div class="callout tip"><b>Areas a strong candidate covers:</b> ${QUESTION_CATS.map((c) => esc(c.name)).join(' · ')}</div>`;
 
   /* ---------------- estimation trainer ---------------- */
   const E = () => store.get('estats', { n: 0, good: 0, close: 0, streak: 0, best: 0 });

@@ -32,6 +32,27 @@ export default async function ({ url, browser, ok, section }) {
   ok(await page.locator('.design-history').innerText().then((v) => v.includes('Estimate peak requests')), 'recent history exposes next steps');
   await page.locator('[data-level="warm-up"]').click();
   ok(await page.locator('.dcard .chip').allTextContents().then((v) => !v.some((s) => s === 'hard')), 'difficulty filter narrows prompts');
+  section('Clarifying-questions drill');
+  await page.go(url, '#/design-questions');
+  await page.locator('#qstart').waitFor();
+  ok(await page.locator('#qtext').isDisabled(), 'questions are locked until the clock starts');
+  await page.locator('#qstart').click();
+  await page.locator('#qtext').fill('Who are the users?\nHow many requests per second at peak?\nCan we ever lose or duplicate a write?');
+  await page.reload(); await page.locator('#qtext').waitFor();
+  ok((await page.locator('#qtext').inputValue()).includes('lose or duplicate'), 'running drill survives reload');
+  await page.locator('#qdone').click();
+  await page.locator('#qassume').fill('10M DAU, single region');
+  await page.locator('#qreview').click();
+  const hits = await page.locator('#qcats > li.hit b').allTextContents();
+  ok(['Users & use cases', 'Scale & traffic', 'Consistency & correctness'].every((n) => hits.includes(n)), 'keyword guess places questions in areas: ' + hits.join(', '));
+  ok(await page.locator('#qcats > li.gap .qd-ex').count() > 0, 'missed areas show example questions');
+  await page.locator('#qkeys input').first().check();
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'question review fits phone width');
+  await page.locator('#qsave').click();
+  ok(await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('sil:qdrillhist')).at(-1); return r.n === 3 && r.keys === 1 && r.cats.includes('scale'); }), 'drill result is saved');
+  ok(await page.locator('#qstart').isVisible(), 'saving moves on to a fresh prompt');
+  await page.go(url, '#/plan');
+  ok(await page.locator('a[href="#/design-questions"]').count() > 0 || await page.locator('body').innerText().then((v) => !v.includes('Question drill')), 'plan links the question drill when it schedules one');
   ok(page.errors.length === 0, 'design learning has no browser errors: ' + page.errors.join('; '));
   await page.context().close();
 }

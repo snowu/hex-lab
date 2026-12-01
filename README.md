@@ -14,7 +14,7 @@ Pure static site (no build step), hosted on GitHub Pages.
 - **Every lesson works as text, as practice, or both** (switch at the top of a lesson)
 - **Vim motions** in the editor (toggle, remembered), with `:run` / `:w` to run the tests
 - **Timed mode** on every exercise: a countdown with hints locked, attempts and best times recorded
-- **Design lab**: 8 backend design reps (clock, six structured steps, hints, side-by-side comparison with a reference, rubric self-score), an estimation trainer with generated scenarios, numbers to know
+- **Design lab**: 8 backend design reps (clock, six structured steps, hints, side-by-side comparison with a reference, rubric self-score), a **question drill** (a vague prompt, 2-5 minutes to write every clarifying question before drawing, commit to assumptions, then see which of 8 areas you covered and which design-changing questions you missed; 15 prompts in `content/design-questions.js`), an estimation trainer with generated scenarios, numbers to know
 - **Plan**: a daily session (15/30/60 min) built from your due cards, unsolved drills, design reps and weakest track; a 20-question diagnostic with a self-rating; readiness bars and an activity heatmap
 - **Story bank**: STAR stories with a rule-based coach, competency coverage gaps and a timed out-loud practice mode
 - **Backup**: export and import all progress as JSON

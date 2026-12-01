@@ -150,6 +150,14 @@ for (const d of DESIGNS) {
   if (!d.followups?.length || !d.tradeoffs?.length) fail(`design ${d.id}: needs follow-ups and trade-offs`);
 }
 for (const e of ESTIMATES) for (let i = 0; i < 200; i++) { const g = e.gen(Math.random); if (!(g.answer > 0 && Number.isFinite(g.answer)) || !g.q || !g.steps?.length) { fail(`estimate ${e.id}: bad generated scenario ${JSON.stringify(g)}`); break; } }
+const QCATS = vm.runInContext('window.QUESTION_CATS || []', ctx), QPROMPTS = vm.runInContext('window.QUESTION_PROMPTS || []', ctx), qcatIds = new Set(QCATS.map((c) => c.id)), qids = new Set();
+if (QCATS.length < 6 || QPROMPTS.length < 10) fail('question drill: needs at least 6 areas and 10 prompts');
+for (const c of QCATS) if (!c.id || !c.name || !c.why || !c.kw?.length || c.examples?.length < 2) fail(`question area ${c.id}: incomplete`);
+for (const q of QPROMPTS) {
+  if (qids.has(q.id)) fail(`question prompt ${q.id}: duplicate id`); qids.add(q.id);
+  if (!q.title || !q.prompt || !q.assume || !(q.key?.length >= 4)) fail(`question prompt ${q.id}: needs a prompt, assumptions and 4+ key questions`);
+  for (const k of q.key || []) if (!k.q || !k.why || !qcatIds.has(k.cat)) fail(`question prompt ${q.id}: key question without why or with unknown area ${k.cat}`);
+}
 // Validate learning designs as well as the default interview content.
 ctx.MODE = 'gamedev';
 vm.runInContext(fs.readFileSync(path.join(root, 'content/dev-design.js'), 'utf8'), ctx);
