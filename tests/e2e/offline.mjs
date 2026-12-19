@@ -45,6 +45,7 @@ export default async function ({ url, browser, ok, section }) {
     section('editor and Python offline');
     ok(cdnReady, 'third-party files (editor, fonts, Python) were downloaded: ' + label);
     ok(await page.locator('.CodeMirror').count() === 1, 'the code editor loads offline');
+    ok(await page.evaluate(async () => (await (await caches.open('hex-lab-cdn-v1')).keys()).some((r) => /\/sqlite3[^/]*\.(zip|whl)$/.test(r.url))), 'the sqlite3 package for SQL exercises is cached');
     await page.locator('.run').click();
     await page.waitForSelector('.res', { timeout: 90000 }).catch(() => {});
     ok(await page.locator('.res').count() > 0, 'Python runs the kata tests offline');
