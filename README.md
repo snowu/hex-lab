@@ -26,6 +26,7 @@ Pure static site (no build step), hosted on GitHub Pages.
 - **Mock interview**: random question, timer, rubric
 - **43 curated free resources** and full-text search (press `/`)
 - Progress and drafts stay in your browser's localStorage
+- **Works offline** after one online visit: the service worker (`sw.js`) caches every app file and kata bundle, the code editor, fonts and the Python runtime (about 20 MB, downloaded in the background; on a data-saver connection only when you click the footer's offline button). Only AI feedback and cloud sync need a connection. The footer shows the offline status
 
 ## Cloud sync (optional)
 Progress lives in the browser. If you want it on several devices, the Plan page has a **Cloud sync** panel: sign in with an emailed one-time code and progress syncs through one row in Supabase.
@@ -44,6 +45,7 @@ Notes: the URL and *publishable* key in `cloud-config.js` are public by design (
 python3 -m http.server 8000   # any static server; workers need http(s), not file://
 node scripts/test-sync.mjs    # sync engine against simulated devices + server (no network)
 node scripts/gen-lite.mjs     # regenerate lite/ after any content change (CI runs it with --check)
+node scripts/gen-offline.mjs  # refresh offline-files.json + the sw.js version after any file change (CI runs it with --check)
 node scripts/validate.mjs     # needs node + python3: every Python/SQL solution must pass, every starter must fail, SQL reference results must match their declared rows
 ```
 

@@ -32,8 +32,9 @@ export async function launch() {
 }
 
 /** A page that records uncaught errors and console errors (network failures from CDNs are ignored). */
+/** Service workers are blocked unless a suite passes { serviceWorkers: 'allow' }: the worker downloads ~20 MB for offline use. */
 export async function newPage(ctxOrBrowser, opts = {}) {
-  const context = ctxOrBrowser.newContext ? await ctxOrBrowser.newContext({ viewport: { width: 1280, height: 1000 }, colorScheme: 'dark', acceptDownloads: true, ...opts }) : ctxOrBrowser;
+  const context = ctxOrBrowser.newContext ? await ctxOrBrowser.newContext({ viewport: { width: 1280, height: 1000 }, colorScheme: 'dark', acceptDownloads: true, serviceWorkers: 'block', ...opts }) : ctxOrBrowser;
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));

@@ -24,7 +24,7 @@ export default async function ({ url, browser, ok, section }) {
 
   section('service worker serves new deploys');
   {
-    const page = await newPage(browser);
+    const page = await newPage(browser, { serviceWorkers: 'allow' });
     await page.goto(url + '#/');
     await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 10000 });
     await page.reload(); await page.waitForTimeout(500); // index.html is now cached by the worker
