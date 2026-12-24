@@ -5,7 +5,7 @@
    - Large "extra" files (kata bundles) and third-party files (code editor, fonts, the Python runtime) are downloaded
      after that, when a page asks (offline.js does on load), so a slow download never blocks an update.
    - Third-party files have versioned URLs, so they are served cache first. */
-const VERSION = '8a5bec5315c8'; /* stamped by scripts/gen-offline.mjs */
+const VERSION = '527f64a84d59'; /* stamped by scripts/gen-offline.mjs */
 const PREFIX = 'hex-lab-files-', CACHE = PREFIX + VERSION, CDN = 'hex-lab-cdn-v1';
 const HASHES = '__offline-hashes__', MANIFEST = 'offline-files.json';
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
