@@ -1,12 +1,12 @@
 {
- "version": "8a5bec5315c8",
+ "version": "527f64a84d59",
  "core": {
   "assets/app.js": "609ee458e5a7",
   "assets/chat.js": "b22bc290605b",
   "assets/cloud-config.js": "d12aaaebc53b",
   "assets/cloud.js": "8714929766a9",
   "assets/design-learning.css": "51e5ee42e906",
-  "assets/feedback-config.js": "9f67536a7744",
+  "assets/feedback-config.js": "cc6a42dd5f07",
   "assets/feedback.js": "306cd4eab401",
   "assets/game/core.js": "d53a4dd127fa",
   "assets/game/debug.js": "8f0aa1da9760",
