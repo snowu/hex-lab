@@ -1,5 +1,5 @@
 {
- "version": "527f64a84d59",
+ "version": "1c8e0c928087",
  "core": {
   "assets/app.js": "609ee458e5a7",
   "assets/chat.js": "b22bc290605b",
@@ -96,7 +96,7 @@
   "icons/icon-192.png": "8a465dd868be",
   "icons/icon-512.png": "4bf9c3b5caf4",
   "icons/icon-maskable-512.png": "f83d05f9da8f",
-  "index.html": "aa24a29c43a3",
+  "index.html": "45bad93122c2",
   "manifest.webmanifest": "a59222b50714"
  },
  "extra": {
